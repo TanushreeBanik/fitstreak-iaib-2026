@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitStreak — Student Fitness & Activity Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      color: var(--text);
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .goal-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      background: var(--card);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .goal-bar label {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .goal-bar input {
+      width: 110px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+
+    .alerts {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .alert {
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .alert.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    .progress-wrap {
+      margin-top: 12px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      margin-bottom: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input, select, button {
+      font-size: 0.95rem;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .btn {
+      display: inline-block;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .btn-small {
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.85rem;
+      margin-top: 8px;
+      min-height: 18px;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chart-empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .filters input,
+    .filters select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .empty-row {
+      text-align: center;
+      color: var(--muted);
+      padding: 18px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>FitStreak</h1>
+      <p>Student Fitness &amp; Activity Tracker</p>
+    </header>
+
+    <!-- F5: Weekly Goal -->
+    <div class="goal-bar">
+      <label for="weeklyGoal">Weekly Goal (mins):</label>
+      <input type="number" id="weeklyGoal" min="10" max="3000" value="300" />
+      <button class="btn btn-small" id="saveGoalBtn" type="button">Save Goal</button>
+    </div>
+
+    <!-- F6: Smart Alerts -->
+    <div class="alerts" id="alertsBox"></div>
+
+    <!-- F5: Dashboard Stats -->
+    <div class="card" style="margin-bottom: 16px;">
+      <div class="stats-grid" style="margin-bottom: 0;">
+        <div>
+          <div class="stat-label">Active Minutes (Last 7 Days)</div>
+          <div class="stat-value" id="statMinutes">0 mins</div>
+        </div>
+        <div>
+          <div class="stat-label">Active Days (Last 7 Days)</div>
+          <div class="stat-value" id="statDays">0 / 7</div>
+        </div>
+        <div>
+          <div class="stat-label">Weekly Goal Progress</div>
+          <div class="stat-value" id="statPercent">0%</div>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="stat-label" id="progressLabel">Progress toward 300-minute weekly goal</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- F1: Log / Edit Activity -->
+      <div class="card">
+        <h2 id="formTitle">Log Activity</h2>
+        <form id="activityForm" novalidate>
+          <input type="hidden" id="editId" value="" />
+          <div class="form-group">
+            <label for="dateInput">Date</label>
+            <input type="date" id="dateInput" required />
+          </div>
+          <div class="form-group">
+            <label for="activityInput">Activity</label>
+            <select id="activityInput" required>
+              <option value="Walking">Walking</option>
+              <option value="Cycling">Cycling</option>
+              <option value="Sports">Sports</option>
+              <option value="Running">Running</option>
+              <option value="Yoga / Stretching">Yoga / Stretching</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="minutesInput">Minutes</label>
+            <input type="number" id="minutesInput" min="1" max="600" placeholder="e.g. 30" required />
+          </div>
+          <div class="form-group">
+            <label for="energyInput">Energy after (1–5)</label>
+            <select id="energyInput" required>
+              <option value="5">5 — Energised</option>
+              <option value="4">4 — Good</option>
+              <option value="3" selected>3 — Okay</option>
+              <option value="2">2 — Tired</option>
+              <option value="1">1 — Exhausted</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" id="submitBtn">Save Entry</button>
+            <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="display:none;">Cancel</button>
+          </div>
+          <div class="error-msg" id="errorMsg"></div>
+        </form>
+      </div>
+
+      <!-- F5: Doughnut Chart -->
+      <div class="card">
+        <h2>Minutes by Activity (Last 7 Days)</h2>
+        <div class="chart-box">
+          <canvas id="activityChart" style="display:none;"></canvas>
+          <p class="chart-empty" id="chartEmpty">Log an activity to see your chart.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- F2, F3, F4: History & Filters -->
+    <div class="card">
+      <h2>Activity History</h2>
+      <div class="filters">
+        <input type="text" id="searchInput" placeholder="Search activity..." />
+        <select id="filterActivity">
+          <option value="ALL">All Activities</option>
+          <option value="Walking">Walking</option>
+          <option value="Cycling">Cycling</option>
+          <option value="Sports">Sports</option>
+          <option value="Running">Running</option>
+          <option value="Yoga / Stretching">Yoga / Stretching</option>
+        </select>
+        <input type="date" id="filterFrom" title="From date" />
+        <input type="date" id="filterTo" title="To date" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Activity</th>
+              <th>Minutes</th>
+              <th>Energy</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "fitstreak_entries_v1";
+    const GOAL_KEY = "fitstreak_weekly_goal_v1";
+    let chartInstance = null;
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split("T")[0];
+    }
+
+    function loadEntries() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveEntries(entries) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    function loadGoal() {
+      const saved = parseInt(localStorage.getItem(GOAL_KEY), 10);
+      return Number.isFinite(saved) && saved >= 10 ? saved : 300;
+    }
+
+    function saveGoal(goal) {
+      localStorage.setItem(GOAL_KEY, String(goal));
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function daysDiffFromToday(iso) {
+      const today = new Date(getTodayISO() + "T00:00:00");
+      const target = new Date(iso + "T00:00:00");
+      return Math.floor((today - target) / (1000 * 60 * 60 * 24));
+    }
+
+    function getLast7DaysEntries(entries) {
+      return entries.filter((e) => {
+        const diff = daysDiffFromToday(e.date);
+        return diff >= 0 && diff <= 6;
+      });
+    }
+
+    function renderAlerts(entries, weeklyMinutes, goal) {
+      const box = document.getElementById("alertsBox");
+      const messages = [];
+
+      if (entries.length === 0) {
+        messages.push({
+          text: "No activity logged yet. Add your first workout to start your streak!",
+          ok: false,
+        });
+      } else {
+        const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+        const gap = daysDiffFromToday(sorted[0].date);
+        if (gap >= 3) {
+          messages.push({
+            text: `You haven't logged an activity in ${gap} days. Time for a quick session!`,
+            ok: false,
+          });
+        }
+      }
+
+      const remaining = goal - weeklyMinutes;
+      if (remaining > 0) {
+        messages.push({
+          text: `You're ${remaining} minutes short of your weekly goal of ${goal} mins.`,
+          ok: false,
+        });
+      } else {
+        messages.push({
+          text: `Awesome! You've hit your weekly goal (${weeklyMinutes} / ${goal} mins).`,
+          ok: true,
+        });
+      }
+
+      box.innerHTML = messages
+        .map((m) => `<div class="alert ${m.ok ? "ok" : ""}">${m.text}</div>`)
+        .join("");
+    }
+
+    function renderChart(recentEntries) {
+      const canvas = document.getElementById("activityChart");
+      const empty = document.getElementById("chartEmpty");
+
+      const totals = {};
+      recentEntries.forEach((e) => {
+        totals[e.activity] = (totals[e.activity] || 0) + Number(e.minutes);
+      });
+
+      const labels = Object.keys(totals);
+      const data = Object.values(totals);
+
+      if (labels.length === 0) {
+        if (chartInstance) {
+          chartInstance.destroy();
+          chartInstance = null;
+        }
+        canvas.style.display = "none";
+        empty.style.display = "block";
+        return;
+      }
+
+      canvas.style.display = "block";
+      empty.style.display = "none";
+
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      chartInstance = new Chart(canvas, {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [
+            {
+              data,
+              backgroundColor: ["#2563eb", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"],
+              borderWidth: 2,
+              borderColor: "#ffffff",
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom" },
+          },
+        },
+      });
+    }
+
+    function renderHistory(entries) {
+      const tbody = document.getElementById("historyBody");
+      const search = document.getElementById("searchInput").value.trim().toLowerCase();
+      const actFilter = document.getElementById("filterActivity").value;
+      const fromDate = document.getElementById("filterFrom").value;
+      const toDate = document.getElementById("filterTo").value;
+
+      const filtered = entries
+        .filter((e) => {
+          if (actFilter !== "ALL" && e.activity !== actFilter) return false;
+          if (search && !e.activity.toLowerCase().includes(search)) return false;
+          if (fromDate && e.date < fromDate) return false;
+          if (toDate && e.date > toDate) return false;
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-row">No matching entries found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(
+          (e) => `
+          <tr>
+            <td>${formatDate(e.date)}</td>
+            <td>${e.activity}</td>
+            <td>${e.minutes} mins</td>
+            <td>${e.energy} / 5</td>
+            <td>
+              <button class="btn btn-secondary btn-small" onclick="startEdit(${e.id})">Edit</button>
+              <button class="btn btn-danger btn-small" onclick="deleteEntry(${e.id})">Delete</button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderAll() {
+      const entries = loadEntries();
+      const goal = loadGoal();
+      document.getElementById("weeklyGoal").value = goal;
+
+      const recent = getLast7DaysEntries(entries);
+      const totalMinutes = recent.reduce((sum, e) => sum + Number(e.minutes), 0);
+      const activeDays = new Set(recent.map((e) => e.date)).size;
+      const percent = Math.min(100, Math.round((totalMinutes / goal) * 100));
+
+      document.getElementById("statMinutes").textContent = `${totalMinutes} mins`;
+      document.getElementById("statDays").textContent = `${activeDays} / 7`;
+      document.getElementById("statPercent").textContent = `${percent}%`;
+      document.getElementById("progressLabel").textContent = `Progress toward ${goal}-minute weekly goal`;
+      document.getElementById("progressFill").style.width = `${percent}%`;
+
+      renderAlerts(entries, totalMinutes, goal);
+      renderChart(recent);
+      renderHistory(entries);
+    }
+
+    function resetForm() {
+      document.getElementById("editId").value = "";
+      document.getElementById("formTitle").textContent = "Log Activity";
+      document.getElementById("submitBtn").textContent = "Save Entry";
+      document.getElementById("cancelEditBtn").style.display = "none";
+      document.getElementById("dateInput").value = getTodayISO();
+      document.getElementById("activityInput").value = "Walking";
+      document.getElementById("minutesInput").value = "";
+      document.getElementById("energyInput").value = "3";
+      document.getElementById("errorMsg").textContent = "";
+    }
+
+    window.startEdit = function (id) {
+      const entries = loadEntries();
+      const entry = entries.find((e) => e.id === id);
+      if (!entry) return;
+
+      document.getElementById("editId").value = String(entry.id);
+      document.getElementById("formTitle").textContent = "Edit Activity";
+      document.getElementById("submitBtn").textContent = "Update Entry";
+      document.getElementById("cancelEditBtn").style.display = "inline-block";
+      document.getElementById("dateInput").value = entry.date;
+      document.getElementById("activityInput").value = entry.activity;
+      document.getElementById("minutesInput").value = entry.minutes;
+      document.getElementById("energyInput").value = String(entry.energy);
+      document.getElementById("errorMsg").textContent = "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteEntry = function (id) {
+      const entries = loadEntries().filter((e) => e.id !== id);
+      saveEntries(entries);
+      if (document.getElementById("editId").value === String(id)) {
+        resetForm();
+      }
+      renderAll();
+    };
+
+    document.getElementById("saveGoalBtn").addEventListener("click", () => {
+      const val = parseInt(document.getElementById("weeklyGoal").value, 10);
+      if (!Number.isFinite(val) || val < 10) {
+        alert("Please enter a weekly goal of at least 10 minutes.");
+        return;
+      }
+      saveGoal(val);
+      renderAll();
+    });
+
+    document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
+
+    document.getElementById("activityForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const errorMsg = document.getElementById("errorMsg");
+      errorMsg.textContent = "";
+
+      const date = document.getElementById("dateInput").value;
+      const activity = document.getElementById("activityInput").value;
+      const minutes = parseInt(document.getElementById("minutesInput").value, 10);
+      const energy = parseInt(document.getElementById("energyInput").value, 10);
+      const editId = document.getElementById("editId").value;
+
+      if (!date) {
+        errorMsg.textContent = "Please choose a valid date.";
+        return;
+      }
+      if (date > getTodayISO()) {
+        errorMsg.textContent = "Future dates are not allowed.";
+        return;
+      }
+      if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 600) {
+        errorMsg.textContent = "Minutes must be between 1 and 600.";
+        return;
+      }
+
+      const entries = loadEntries();
+      if (editId) {
+        const idx = entries.findIndex((e) => String(e.id) === editId);
+        if (idx !== -1) {
+          entries[idx] = { ...entries[idx], date, activity, minutes, energy };
+        }
+      } else {
+        entries.push({
+          id: Date.now(),
+          date,
+          activity,
+          minutes,
+          energy,
+        });
+      }
+
+      saveEntries(entries);
+      resetForm();
+      renderAll();
+    });
+
+    ["searchInput", "filterActivity", "filterFrom", "filterTo"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => renderHistory(loadEntries()));
+    });
+
+    document.getElementById("dateInput").value = getTodayISO();
+    document.getElementById("dateInput").max = getTodayISO();
+    renderAll();
+  </script>
+</body>
+</html>
